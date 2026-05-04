@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI-Driven Security Incident Management — 2nd Pre-Defense</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg0: #0a0e14;
+      --bg1: #0f1623;
+      --accent: #3b82f6;
+      --accent2: #22d3ee;
+      --danger: #f87171;
+      --warn: #fbbf24;
+      --ok: #34d399;
+      --text: #e8edf5;
+      --muted: #8b9cb3;
+      --card: rgba(20, 32, 52, 0.75);
+      --border: rgba(59, 130, 246, 0.25);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      font-family: "Outfit", system-ui, sans-serif;
+      background: var(--bg0);
+      color: var(--text);
+    }
+
+    .deck {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background:
+        radial-gradient(ellipse 120% 80% at 10% 0%, rgba(59, 130, 246, 0.12), transparent 50%),
+        radial-gradient(ellipse 80% 60% at 100% 100%, rgba(34, 211, 238, 0.08), transparent 45%),
+        linear-gradient(165deg, var(--bg0) 0%, var(--bg1) 100%);
+    }
+
+    .progress {
+      height: 3px;
+      background: rgba(255, 255, 255, 0.06);
+      flex-shrink: 0;
+    }
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      transition: width 0.35s ease;
+    }
+
+    .slide-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(1rem, 4vw, 2.5rem);
+      min-height: 0;
+    }
+
+    .slide {
+      display: none;
+      width: min(1000px, 100%);
+      max-height: 100%;
+      overflow: auto;
+      animation: in 0.45s ease;
+    }
+    .slide.active { display: block; }
+
+    @keyframes in {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: clamp(1.25rem, 3vw, 2rem);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--accent2);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      padding: 0.35rem 0.65rem;
+      border-radius: 999px;
+      margin-bottom: 1rem;
+    }
+
+    h1 {
+      font-size: clamp(1.75rem, 4vw, 2.35rem);
+      font-weight: 700;
+      line-height: 1.15;
+      margin-bottom: 0.75rem;
+      background: linear-gradient(135deg, #fff 0%, #a8c4e8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    h2 {
+      font-size: clamp(1.15rem, 2.5vw, 1.45rem);
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 1rem;
+      border-left: 3px solid var(--accent);
+      padding-left: 0.75rem;
+    }
+
+    .sub {
+      font-size: 1rem;
+      color: var(--muted);
+      max-width: 52ch;
+      line-height: 1.55;
+    }
+
+    ul {
+      margin: 0.75rem 0 0 1.1rem;
+      line-height: 1.65;
+      color: var(--muted);
+    }
+    ul strong { color: var(--text); }
+
+    .grid2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 0.75rem;
+      margin-top: 1rem;
+    }
+
+    .kpi {
+      background: rgba(10, 18, 32, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      padding: 0.85rem 1rem;
+    }
+    .kpi .n {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: var(--accent2);
+    }
+    .kpi .l { font-size: 0.75rem; color: var(--muted); margin-top: 0.25rem; }
+
+    .criteria {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 1.25rem;
+      padding-top: 1rem;
+      border-top: 1px dashed rgba(255, 255, 255, 0.1);
+    }
+    .criteria span {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.65rem;
+      color: var(--warn);
+    }
+
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.75rem clamp(1rem, 4vw, 2.5rem) 1rem;
+      flex-shrink: 0;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.7rem;
+      color: var(--muted);
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .nav-btns {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: rgba(59, 130, 246, 0.12);
+      color: var(--text);
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    button:hover {
+      background: rgba(59, 130, 246, 0.22);
+      border-color: rgba(59, 130, 246, 0.45);
+    }
+
+    .title-big {
+      font-size: clamp(2rem, 5vw, 2.75rem);
+      margin-bottom: 0.5rem;
+    }
+
+    .meta-line {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 1.5rem;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 1rem;
+    }
+    .pill {
+      font-size: 0.72rem;
+      padding: 0.35rem 0.6rem;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--muted);
+    }
+    .pill em { color: var(--accent2); font-style: normal; }
+
+    code {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.78em;
+      color: var(--accent2);
+    }
+  </style>
+</head>
+<body>
+  <div class="deck">
+    <div class="progress"><div class="progress-bar" id="progressBar" style="width: 0%"></div></div>
+
+    <div class="slide-wrap">
+      <!-- 1 -->
+      <section class="slide active" data-slide>
+        <div class="card">
+          <div class="badge">2nd pre-defense · Bachelor thesis · Cybersecurity</div>
+          <h1 class="title-big">Intelligent Security Incident Management System<br />Powered by Machine Learning</h1>
+          <p class="sub">End-to-end prototype: synthetic event ingestion, ML classification, MySQL persistence, analyst feedback loop, real-time UI.</p>
+          <p class="meta-line">Student: [Your Name] · Group: [Group] · Supervisor: [Name] · 2026</p>
+          <div class="pill-row">
+            <span class="pill"><em>Stack</em> React · Node.js · tRPC · MySQL · Python (sklearn)</span>
+            <span class="pill"><em>Focus</em> SOC-style operations + reproducible ML lifecycle</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2 -->
+      <section class="slide" data-slide>
+        <div class="card">
+          <div class="badge">Criterion · Research methods (3 pts)</div>
+          <h2>Research methods</h2>
+          <ul>
+            <li><strong>Analytical:</strong> threat landscape, incident lifecycle, requirements for triage and traceability.</li>
+            <li><strong>Engineering:</strong> client–server architecture, API contracts, database schema, SSE real-time channel.</li>
+            <li><strong>Mathematical / statistical:</strong> severity and class distributions, AI vs human mismatch rate.</li>
+            <li><strong>Experimental:</strong> controlled log simulator → measure DB growth, UI refresh, and labeling workflow.</li>
+          </ul>
+          <p class="criteria"><span>Rubric alignment</span> — “Research methods are defined and justified.”</p>
+        </div>
+      </section>
+
+      <!-- 3 -->
+      <section class="slide" data-slide>
+        <div class="card">
+          <div class="badge">Criterion · Data collection methodology (4 pts)</div>
+          <h2>Data sources &amp; rationale</h2>
+          <ul>
+            <li><strong>Synthetic event stream</strong> via HTTP API (<code>incident.ingest</code>): reproducible rate, diverse attack narratives, no PII leakage (GDPR / local law friendly).</li>
+            <li><strong>MySQL operational store</strong> (<code>incidents</code> table): authoritative ground truth for dashboard KPIs and analytics.</li>
+            <li><strong>Analyst labels</strong> (<code>userMlClass</code>): human-in-the-loop ground truth for model improvement.</li>
+            <li><strong>Optional external inspiration</strong> (e.g. UNSW-NB15 style scenarios) mapped to controlled synthetic logs — not raw personal traffic.</li>
+          </ul>
+          <p class="criteria"><span>Rubric alignment</span> — “Methodology of data collection, sources, and justification.”</p>
+        </div>
+      </section>
+
+      <!-- 4 -->
+      <section class="slide" data-slide>
+        <div class="card">
+          <div class="badge">Criteria · Empirical analysis (3) + Preliminary conclusions (4)</div>
+          <h2>Empirical results &amp; interpretation</h2>
+          <div class="grid2">
+            <div class="kpi"><div class="n">569</div><div class="l">Total incidents</div></div>
+            <div class="kpi"><div class="n">153</div><div class="l">Critical</div></div>
+            <div class="kpi"><div class="n">121</div><div class="l">Resolved</div></div>
+            <div class="kpi"><div class="n">448</div><div class="l">Open</div></div>
+          </div>
+          <ul style="margin-top: 1rem;">
+            <li><strong>Trend &amp; severity charts</strong> show workload pressure and prioritization needs.</li>
+            <li><strong>AI / Human mismatch</strong> is treated as training signal, not a “failure” — it guides retraining and rule tuning.</li>
+            <li><strong>Preliminary conclusion:</strong> the pipeline is operationally coherent; next step is formal per-class metrics (precision/recall) on held-out data.</li>
+          </ul>
+          <p class="criteria"><span>Rubric alignment</span> — “Analysis of empirical material” + “Preliminary results &amp; practical conclusions.”</p>
+        </div>
+      </section>
+
+      <!-- 5 -->
+      <section class="slide" data-slide>
+        <div class="card">
+          <div class="badge">Criterion · Research instrument (4 pts)</div>
+          <h2>Research instrument (reproducible experiment)</h2>
+          <ul>
+            <li><strong>Log simulator</strong> → batch tRPC ingest → deterministic experiment protocol.</li>
+            <li><strong>Labeling UI</strong> → Match / Mismatch badges, bulk resolve/export.</li>
+            <li><strong>Export bridge</strong> → JSON/CSV for Python retraining.</li>
+            <li><strong>Training script</strong> → updates <code>.pkl</code> + <code>model_metadata.json</code>.</li>
+          </ul>
+          <p class="sub" style="margin-top: 0.75rem;">Procedure: start DB + server → run simulator → observe SSE + dashboard → label sample → export → retrain → compare distributions / mismatch rate.</p>
+          <p class="criteria"><span>Rubric alignment</span> — “Instrument described (algorithm, model, instructions).”</p>
+        </div>
+      </section>
+
+      <!-- 6 -->
+      <section class="slide" data-slide>
+        <div class="card">
+          <div class="badge">Criterion · Prototype (4 pts)</div>
+          <h2>Live prototype (intermediate stage)</h2>
+          <ul>
+            <li><strong>Security Incident Dashboard:</strong> KPI cards, 7-day trend, severity pie, Critical Lane.</li>
+            <li><strong>Incidents workspace:</strong> SOC-style ALERT ribbons, filters, analyst labels, optional audio alert for critical (demo).</li>
+            <li><strong>Architecture:</strong> <code>Simulator → API → ML → MySQL → tRPC → React (+ SSE)</code></li>
+          </ul>
+          <p class="criteria"><span>Rubric alignment</span> — “Demo / schema / code / model at intermediate stage.”</p>
+        </div>
+      </section>
+
+      <!-- 7 -->
+      <section class="slide" data-slide>
+        <div class="card">
+          <div class="badge">Criteria · Solution concept (3) + Own contribution (4)</div>
+          <h2>Concept &amp; personal contribution</h2>
+          <p class="sub" style="margin-bottom: 0.75rem;"><strong>Concept:</strong> closed loop <code>Detection → Triage → Response → Learning</code> — incidents are not only stored but continuously improve the classifier through analyst feedback.</p>
+          <ul>
+            <li><strong>Own work:</strong> full-stack integration (ingest, ML bridge, DB, UI, SSE).</li>
+            <li><strong>Own work:</strong> feedback loop design (label persistence, export, retraining path).</li>
+            <li><strong>Own work:</strong> operational UX for SOC-style monitoring (dashboard + incident lab).</li>
+          </ul>
+          <p class="criteria"><span>Rubric alignment</span> — “Concept of the solution” + “Student contribution to method / instrument.”</p>
+        </div>
+      </section>
+
+      <!-- 8 -->
+      <section class="slide" data-slide>
+        <div class="card">
+          <div class="badge">Mandatory oral answers (method · procedure · results · interpretation)</div>
+          <h2>Four questions — one slide each (talk track)</h2>
+          <ul>
+            <li><strong>Method:</strong> engineering-experimental + statistical analysis on DB-backed incidents.</li>
+            <li><strong>Procedure:</strong> simulator → classify → persist → visualize → label → export → retrain.</li>
+            <li><strong>Results:</strong> working prototype; quantitative snapshot (569 total, 153 critical, 448 open).</li>
+            <li><strong>Interpretation:</strong> high critical share validates prioritization; mismatch drives ML improvement; limitations = synthetic-first validation.</li>
+          </ul>
+          <p class="sub" style="margin-top: 1rem;">Thank you. Questions?</p>
+        </div>
+      </section>
+    </div>
+
+    <footer class="footer">
+      <span id="slideLabel">1 / 8</span>
+      <div class="nav-btns">
+        <button type="button" id="prevBtn" aria-label="Previous slide">← Prev</button>
+        <button type="button" id="nextBtn" aria-label="Next slide">Next →</button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll("[data-slide]"));
+      const bar = document.getElementById("progressBar");
+      const label = document.getElementById("slideLabel");
+      let i = 0;
+
+      function show() {
+        slides.forEach((s, j) => s.classList.toggle("active", j === i));
+        bar.style.width = ((i + 1) / slides.length) * 100 + "%";
+        label.textContent = i + 1 + " / " + slides.length;
+      }
+
+      document.getElementById("prevBtn").addEventListener("click", function () {
+        i = Math.max(0, i - 1);
+        show();
+      });
+      document.getElementById("nextBtn").addEventListener("click", function () {
+        i = Math.min(slides.length - 1, i + 1);
+        show();
+      });
+
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "ArrowRight" || e.key === " ") {
+          e.preventDefault();
+          i = Math.min(slides.length - 1, i + 1);
+          show();
+        }
+        if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          i = Math.max(0, i - 1);
+          show();
+        }
+      });
+
+      show();
+    })();
+  </script>
+</body>
+</html>

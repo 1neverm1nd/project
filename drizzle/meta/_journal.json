@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "mysql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "5",
+      "when": 1773734605772,
+      "tag": "0000_strong_captain_cross",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "5",
+      "when": 1773734976580,
+      "tag": "0001_parallel_tarot",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1774264085001,
+      "tag": "0002_unknown_drax",
+      "breakpoints": true
+    }
+  ]
+}
